@@ -6,12 +6,53 @@ Ferramentas para uma versão de academia do app de treino. Uma academia tem vár
 
 **Cenário:** a Academia Exemplo tem 3 professores e 200 alunos. Hoje, cada professor passa horas montando fichas do zero.
 
-1. **Recepção cadastra o aluno.** Na chegada do novo aluno, a recepção registra o nome e escolhe o professor responsável. O aluno não vê dados de outros alunos.
-2. **Professor descreve o objetivo.** Ele informa objetivo (hipertrofia, emagrecimento etc.), nível, dias disponíveis e, se precisar, uma observação sobre o treino (por exemplo, "evitar agachamento profundo").
-3. **Agente gera um rascunho.** Em segundos, aparece uma ficha completa, com dias, exercícios, séries, repetições, carga sugerida e descanso. Os valores são checados contra as mesmas faixas do editor.
-4. **Professor revisa e salva.** Ele ajusta o que quiser no editor e só então salva. Nada é liberado para o aluno sem essa aprovação.
-5. **Aluno vê a ficha.** Ao entrar no app, o aluno vê a ficha ativa. A ficha anterior fica guardada no histórico.
-6. **Recepção faz o check-in.** No dia do treino, a recepção registra a entrada do aluno.
+### Quem faz o quê
+
+| Papel | O que faz | O que não vê |
+|---|---|---|
+| Aluno | Vê a própria ficha ativa e o histórico de treinos | Fichas e dados de outros alunos |
+| Professor | Monta ou gera o rascunho da ficha dos próprios alunos e salva | Alunos de outros professores |
+| Recepção | Cadastra alunos, escolhe o professor e faz o check-in | Fichas de treino e dados de saúde |
+
+### Passo a passo
+
+1. **Recepção cadastra o aluno.** Registra o nome e escolhe o professor responsável.
+2. **Professor descreve o objetivo.** Informa objetivo, nível, dias disponíveis e, se precisar, uma observação do treino (por exemplo, "evitar agachamento profundo").
+3. **Agente gera um rascunho.** Em segundos aparece uma ficha completa, com dias, exercícios, séries, repetições, carga sugerida e descanso. Os valores são checados contra as mesmas faixas do editor.
+4. **Professor revisa e salva.** Ajusta o que quiser e só então salva. Nada é liberado sem essa aprovação.
+5. **Aluno vê a ficha.** A ficha anterior fica guardada no histórico.
+6. **Recepção faz o check-in** no dia do treino.
+
+### Fluxo da ficha
+
+```mermaid
+flowchart LR
+    A[Professor informa objetivo] --> B[Agente gera rascunho]
+    B --> C{Rascunho válido?}
+    C -- Não --> D[Mostra os motivos]
+    D --> A
+    C -- Sim --> E[Professor revisa no editor]
+    E --> F[Professor salva]
+    F --> G[Ficha ativa do aluno]
+    G --> H[Ficha anterior vai para o histórico]
+```
+
+### Quem conversa com quem
+
+```mermaid
+sequenceDiagram
+    participant R as Recepção
+    participant P as Professor
+    participant G as Agente
+    participant S as Banco
+    participant A as Aluno
+    R->>S: cadastra aluno e professor
+    P->>G: pede rascunho (objetivo, nível, dias)
+    G-->>P: rascunho ou motivos de recusa
+    P->>S: salva a ficha revisada
+    A->>S: lê a ficha ativa
+    R->>S: registra check-in
+```
 
 O que o agente **não** faz: não salva nada sozinho, não decide sobre saúde e não acessa dados de outros alunos.
 
