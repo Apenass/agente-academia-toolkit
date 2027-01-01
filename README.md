@@ -1,29 +1,22 @@
-# agente-academia-toolkit
+# Agente Academia Toolkit
 
-Ferramentas para uma versão de academia do app de treino. Uma academia tem vários alunos, cada um com um professor. A recepção faz o cadastro e o check-in. O professor monta a ficha de cada aluno, com ajuda de um gerador de rascunho que ele sempre revisa antes de liberar.
+> O agente gera um rascunho da ficha de treino para o professor revisar. Nada é salvo nem liberado ao aluno sem aprovação humana.
 
-## Caso de uso
+<!-- Demo: adicionar docs/demo.gif quando existir (print ou GIF do fluxo do professor). -->
 
-**Cenário:** a Academia Exemplo tem 3 professores e 200 alunos. Hoje, cada professor passa horas montando fichas do zero.
+## O problema
 
-### Quem faz o quê
+Considere uma academia com 3 professores e 200 alunos, como exemplo. Cada professor passa horas montando fichas do zero, aluno a aluno. Automatizar essa tarefa com IA traz um risco: fichas de treino envolvem segurança física e dados pessoais, então uma saída errada ou um vazamento de informação não são detalhes. A automação precisa de controle.
+
+## A solução
+
+O agente só gera o **rascunho**. O professor sempre revisa, ajusta e salva. Cada papel vê apenas o que precisa:
 
 | Papel | O que faz | O que não vê |
 |---|---|---|
 | Aluno | Vê a própria ficha ativa e o histórico de treinos | Fichas e dados de outros alunos |
 | Professor | Monta ou gera o rascunho da ficha dos próprios alunos e salva | Alunos de outros professores |
 | Recepção | Cadastra alunos, escolhe o professor e faz o check-in | Fichas de treino e dados de saúde |
-
-### Passo a passo
-
-1. **Recepção cadastra o aluno.** Registra o nome e escolhe o professor responsável.
-2. **Professor descreve o objetivo.** Informa objetivo, nível, dias disponíveis e, se precisar, uma observação do treino (por exemplo, "evitar agachamento profundo").
-3. **Agente gera um rascunho.** Em segundos aparece uma ficha completa, com dias, exercícios, séries, repetições, carga sugerida e descanso. Os valores são checados contra as mesmas faixas do editor.
-4. **Professor revisa e salva.** Ajusta o que quiser e só então salva. Nada é liberado sem essa aprovação.
-5. **Aluno vê a ficha.** A ficha anterior fica guardada no histórico.
-6. **Recepção faz o check-in** no dia do treino.
-
-### Fluxo da ficha
 
 ```mermaid
 flowchart LR
@@ -37,7 +30,14 @@ flowchart LR
     G --> H[Ficha anterior vai para o histórico]
 ```
 
-### Quem conversa com quem
+### Passo a passo de uso
+
+1. **Recepção cadastra o aluno:** registra o nome e escolhe o professor responsável.
+2. **Professor descreve o objetivo:** informa objetivo, nível, dias disponíveis e, se precisar, uma observação do treino (por exemplo, "evitar agachamento profundo").
+3. **Agente gera um rascunho:** aparece uma ficha com dias, exercícios, séries, repetições, carga e descanso, conferida contra as faixas do editor.
+4. **Professor revisa e salva:** ajusta o que quiser e só então salva. Nada é liberado sem essa aprovação.
+5. **Aluno vê a ficha:** a ficha anterior fica guardada no histórico.
+6. **Recepção faz o check-in** no dia do treino.
 
 ```mermaid
 sequenceDiagram
@@ -56,12 +56,30 @@ sequenceDiagram
 
 O que o agente **não** faz: não salva nada sozinho, não decide sobre saúde e não acessa dados de outros alunos.
 
-## Conteúdo
+## Destaques técnicos
 
-- `app/`: telas e componentes do app Expo (recepção, professor, editor de ficha e cliente do Supabase). Dependem dos caminhos `@/` de um projeto Expo.
-- `agente/`: gerador de rascunho de ficha. Roda em Node 18+ e tem testes.
-- `banco/`: scripts SQL do banco (ainda a incluir).
-- `PROMPT.md`: um prompt pronto para subir o projeto com uma IA de programação.
+- **Validação determinística da saída da IA.** O rascunho é conferido contra as mesmas faixas do editor (séries de 1 a 10, repetições de 1 a 60, descanso de 0 a 600 segundos, equipamentos permitidos). Fora da faixa, o rascunho é recusado com os motivos.
+- **Privacidade no desenho do pedido.** O pedido enviado ao modelo não leva o nome do aluno, e um teste automatizado verifica esse ponto. A observação do professor serve para o treino, não para prontuário.
+- **Humano no controle.** O agente não salva nada, não decide sobre saúde e não acessa dados de outros alunos.
+- **Testes sem custo.** Sete verificações com respostas simuladas cobrem o caminho feliz e as recusas: resposta sem JSON, valores fora da faixa, ficha sem dias, item nulo, dia repetido e carga inválida.
+- **Segredos só por variável de ambiente.** Nenhuma chave ou senha fica no repositório.
+
+## Stack
+
+- **Agente:** Node.js 18+ e a API da Anthropic.
+- **App:** Expo / React Native, com cliente Supabase.
+- **Banco:** Supabase (Postgres), com scripts de tabelas, funções e políticas de acesso por papel.
+
+## Estrutura do repositório
+
+```
+agente/     gerador de rascunho de ficha, com testes (roda sozinho)
+app/        telas e componentes do app Expo (recepção, professor, editor de ficha)
+banco/      scripts SQL: tabelas, funções e políticas (README próprio)
+PROMPT.md   prompt pronto para subir o projeto com uma IA de programação
+```
+
+**Status honesto:** o gerador em `agente/` roda e é testado de forma independente. As telas em `app/` dependem dos caminhos `@/` de um projeto Expo e ainda não formam um app executável sozinhas. Os scripts de `banco/` foram testados em um Postgres local, ainda não em um projeto Supabase real.
 
 ## Como testar o gerador, sem chave
 
@@ -85,11 +103,20 @@ Os testes usam respostas simuladas e não gastam crédito.
 - `EXPO_PUBLIC_SUPABASE_URL`: URL do seu projeto Supabase.
 - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: chave publicável do seu projeto.
 
-Nunca coloque chave secreta (service role) ou senha no repositório.
+Sem essas variáveis, o cliente para com uma mensagem indicando o que falta. Nunca coloque chave secreta (service role) ou senha no repositório.
 
-## Privacidade
+## O que aprendi construindo
 
-O campo de observações do professor não deve receber prontuário ou dados de saúde detalhados. Informe apenas o que afeta o treino, como uma restrição de movimento.
+1. **Saída de IA precisa de validação depois dela.** O modelo pode responder com texto fora do formato, valores impossíveis ou itens nulos. A conferência determinística é o que torna o resultado utilizável.
+2. **Privacidade se resolve no desenho do pedido, e vira teste.** Decidir o que o modelo recebe antes de chamá-lo é mais seguro do que filtrar depois.
+3. **Testar as recusas importa tanto quanto o caminho feliz.** Boa parte dos bugs apareceu nos casos de erro: item nulo, dia repetido, carga `NaN`.
+
+## Próximos passos
+
+- [ ] Completar o projeto Expo, para que `app/` rode sozinho.
+- [ ] Validar o passo a passo de `banco/` em um projeto Supabase novo.
+- [ ] Gravar a demonstração do fluxo do professor e adicionar em `docs/demo.gif`.
+- [ ] Mostrar o histórico de versões da ficha no app do aluno.
 
 ## Licença
 
