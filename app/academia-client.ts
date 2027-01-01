@@ -8,6 +8,10 @@ const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 // Chave pública (publishable), feita para ficar no app. Não é segredo.
 const PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
+if (!URL || !PUBLISHABLE_KEY) {
+  throw new Error("Defina EXPO_PUBLIC_SUPABASE_URL e EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (veja o README).");
+}
+
 export const academiaDb = createClient(URL, PUBLISHABLE_KEY, {
   auth: {
     storage: AsyncStorage,

@@ -32,18 +32,23 @@ export function validarFicha(obj) {
   if (typeof obj.nome !== "string" || !obj.nome.trim()) erros.push("nome da ficha vazio");
   if (!Array.isArray(obj.dias) || obj.dias.length === 0) erros.push("sem dias de treino");
 
-  (obj.dias ?? []).forEach((d, i) => {
+  const vistos = new Set();
+  (Array.isArray(obj.dias) ? obj.dias : []).forEach((d, i) => {
     const rot = `dia ${i + 1}`;
+    if (!d || typeof d !== "object") { erros.push(`${rot}: não é um objeto`); return; }
     if (!Number.isInteger(d.dia_semana) || d.dia_semana < 0 || d.dia_semana > 6) erros.push(`${rot}: dia_semana inválido`);
-    if (typeof d.nome !== "string" || !d.nome.trim()) erros.push(`${rot}: nome vazio`);
-    if (!Array.isArray(d.exercicios) || d.exercicios.length === 0) erros.push(`${rot}: sem exercícios`);
-    (d.exercicios ?? []).forEach((e, j) => {
+    else if (vistos.has(d.dia_semana)) erros.push(`${rot}: dia_semana repetido`);
+    else vistos.add(d.dia_semana);
+    if (typeof d.nome !== "string" || d.nome.trim().length < 2) erros.push(`${rot}: nome vazio ou curto`);
+    if (!Array.isArray(d.exercicios) || d.exercicios.length === 0) { erros.push(`${rot}: sem exercícios`); return; }
+    d.exercicios.forEach((e, j) => {
       const r = `${rot}, exercício ${j + 1}`;
-      if (typeof e.nome !== "string" || !e.nome.trim()) erros.push(`${r}: nome vazio`);
+      if (!e || typeof e !== "object") { erros.push(`${r}: não é um objeto`); return; }
+      if (typeof e.nome !== "string" || e.nome.trim().length < 2) erros.push(`${r}: nome vazio ou curto`);
       if (!EQUIPAMENTOS.includes(e.equipamento)) erros.push(`${r}: equipamento inválido`);
       if (!Number.isInteger(e.series) || e.series < 1 || e.series > 10) erros.push(`${r}: séries fora de 1-10`);
       if (!Number.isInteger(e.repeticoes) || e.repeticoes < 1 || e.repeticoes > 60) erros.push(`${r}: repetições fora de 1-60`);
-      if (typeof e.carga_kg !== "number" || e.carga_kg < 0) erros.push(`${r}: carga inválida`);
+      if (typeof e.carga_kg !== "number" || !Number.isFinite(e.carga_kg) || e.carga_kg < 0) erros.push(`${r}: carga inválida`);
       if (!Number.isInteger(e.descanso_segundos) || e.descanso_segundos < 0 || e.descanso_segundos > 600) erros.push(`${r}: descanso fora de 0-600`);
     });
   });
@@ -84,7 +89,7 @@ export async function chamarAnthropic(system, user, modelo = "claude-sonnet-5-6"
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": chave, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: modelo, max_tokens: 2000, system, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model: modelo, max_tokens: 4000, system, messages: [{ role: "user", content: user }] }),
   });
   if (!res.ok) throw new Error(`API respondeu ${res.status}`);
   const corpo = await res.json();

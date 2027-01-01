@@ -71,4 +71,18 @@ const fichaValida = {
   console.log("ok: pedido não leva identificação do aluno");
 }
 
+
+// 7. Itens nulos, dia repetido e carga NaN são recusados (antes passavam ou estouravam erro).
+{
+  const r1 = validarFicha({ nome: "x", dias: [null] });
+  assert.ok(r1.some((e) => e.includes("não é um objeto")));
+  const dup = structuredClone(fichaValida);
+  dup.dias.push(structuredClone(fichaValida.dias[0]));
+  assert.ok(validarFicha(dup).some((e) => e.includes("repetido")));
+  const nan = structuredClone(fichaValida);
+  nan.dias[0].exercicios[0].carga_kg = NaN;
+  assert.ok(validarFicha(nan).some((e) => e.includes("carga")));
+  console.log("ok: itens nulos, dia repetido e carga NaN são recusados");
+}
+
 console.log("\nTodos os testes passaram.");

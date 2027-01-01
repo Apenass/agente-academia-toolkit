@@ -25,7 +25,8 @@ create policy aluno_cadastra_professor_valido on public.aluno for insert
   with check (professor_id is null or private.professor_da_academia(professor_id, academia_id));
 create policy aluno_atualiza_recepcao on public.aluno for update
   using (academia_id = private.minha_academia() and private.meu_papel() in ('recepcao','gestor'))
-  with check (academia_id = private.minha_academia());
+  with check (academia_id = private.minha_academia()
+              and (professor_id is null or private.professor_da_academia(professor_id, academia_id)));
 -- Não existe política de atualização para o próprio aluno: ele não pode trocar professor ou academia.
 
 -- ficha, ficha_dia e ficha_exercicio
@@ -65,7 +66,9 @@ create policy ficha_exercicio_escreve on public.ficha_exercicio for all
 create policy sessao_le on public.sessao_treino for select
   using (private.aluno_e_meu(aluno_id) or private.professor_do_aluno(aluno_id));
 create policy sessao_escreve_aluno on public.sessao_treino for all
-  using (private.aluno_e_meu(aluno_id)) with check (private.aluno_e_meu(aluno_id));
+  using (private.aluno_e_meu(aluno_id))
+  with check (private.aluno_e_meu(aluno_id)
+              and (ficha_id is null or exists (select 1 from public.ficha f where f.id = ficha_id and f.aluno_id = sessao_treino.aluno_id)));
 
 create policy serie_le on public.serie_feita for select
   using (exists (select 1 from public.sessao_treino s where s.id = serie_feita.sessao_treino_id
