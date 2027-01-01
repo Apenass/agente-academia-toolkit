@@ -93,4 +93,4 @@ O campo de observações do professor não deve receber prontuário ou dados de 
 
 ## Licença
 
-A definir antes do uso por outras academias.
+Licenciado sob a [MIT License](LICENSE). Você pode usar, copiar, alterar e distribuir, inclusive em aulas e projetos, desde que mantenha o aviso de copyright.
