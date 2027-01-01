@@ -7,9 +7,9 @@ create policy academia_le on public.academia for select
 
 -- perfil_usuario
 create policy perfil_cria_proprio on public.perfil_usuario for insert
-  with check (id = auth.uid() and papel = 'aluno');
+  with check (id = auth.uid() and papel = 'aluno' and academia_id is null);
 create policy perfil_atualiza_proprio on public.perfil_usuario for update
-  using (id = auth.uid()) with check (id = auth.uid() and papel = 'aluno');
+  using (id = auth.uid()) with check (id = auth.uid());
 create policy perfil_le_proprio on public.perfil_usuario for select
   using (id = auth.uid());
 create policy perfil_le_academia_recepcao on public.perfil_usuario for select
@@ -26,15 +26,19 @@ create policy aluno_cadastra_professor_valido on public.aluno for insert
 create policy aluno_atualiza_recepcao on public.aluno for update
   using (academia_id = private.minha_academia() and private.meu_papel() in ('recepcao','gestor'))
   with check (academia_id = private.minha_academia());
-create policy aluno_atualiza_proprio on public.aluno for update
-  using (perfil_usuario_id = auth.uid()) with check (perfil_usuario_id = auth.uid());
+-- Não existe política de atualização para o próprio aluno: ele não pode trocar professor ou academia.
 
 -- ficha, ficha_dia e ficha_exercicio
 create policy ficha_le on public.ficha for select
-  using (private.aluno_e_meu(aluno_id) or professor_id = auth.uid());
-create policy ficha_escreve_professor on public.ficha for all
-  using (professor_id = auth.uid() and private.professor_do_aluno(aluno_id))
+  using (private.aluno_e_meu(aluno_id) or private.professor_do_aluno(aluno_id));
+create policy ficha_cria_professor on public.ficha for insert
   with check (professor_id = auth.uid() and private.professor_do_aluno(aluno_id));
+-- Qualquer professor do aluno pode desativar a ficha anterior ao salvar uma nova.
+create policy ficha_atualiza_professor on public.ficha for update
+  using (private.professor_do_aluno(aluno_id))
+  with check (private.professor_do_aluno(aluno_id));
+create policy ficha_apaga_professor on public.ficha for delete
+  using (professor_id = auth.uid() and private.professor_do_aluno(aluno_id));
 
 create policy ficha_dia_le on public.ficha_dia for select
   using (exists (select 1 from public.ficha f where f.id = ficha_dia.ficha_id

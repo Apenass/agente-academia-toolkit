@@ -77,6 +77,14 @@ begin
 end;
 $$;
 
+-- Funções auxiliares usadas pelas políticas: só usuários logados podem executá-las.
+revoke execute on all functions in schema private from public, anon;
+grant execute on all functions in schema private to authenticated;
+
+-- Perfil: o próprio usuário só pode alterar o nome. Papel e academia ficam com o sistema.
+revoke update on public.perfil_usuario from authenticated;
+grant update (nome) on public.perfil_usuario to authenticated;
+
 -- Só usuários logados podem chamar a função de salvar ficha.
 revoke execute on function public.salvar_ficha(uuid, text, jsonb) from public, anon;
 grant execute on function public.salvar_ficha(uuid, text, jsonb) to authenticated;

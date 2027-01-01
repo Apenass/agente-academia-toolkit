@@ -26,4 +26,4 @@ Todas as tabelas devem aparecer com `rowsecurity = true`.
 
 ## Como foi testado
 
-Os três scripts foram rodados em um Postgres 16 local, com um esquema `auth` mínimo que imita o Supabase. Depois, um professor salvou uma ficha com `salvar_ficha`, a recepção consultou `dados_saude` e não recebeu nenhuma linha, e o professor recebeu a linha do próprio aluno. Isso não substitui um teste no Supabase real, mas confirma que a ordem e as regras funcionam.
+Os três scripts foram rodados em um Postgres 16 local, com um esquema `auth` mínimo que imita o Supabase, com os acessos padrão de `anon` e `authenticated`. Foram testados: o professor salva e troca a ficha, a recepção não lê dados de saúde, o aluno não troca o próprio professor nem o próprio papel, e usuários anônimos não acessam as funções privadas. Isso não substitui um teste no Supabase real.
